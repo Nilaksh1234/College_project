@@ -1,27 +1,28 @@
 {
-  "name": "my-project",
+  "name": "travel-wise",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
+  "description": "Travel Wise - Your Ultimate Himalayan Adventure Companion",
+  "author": "Travel Wise Team",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "type-check": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\"",
+    "analyze": "vite build --analyze"
   },
   "dependencies": {
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.1",
-    "@mui/icons-material": "^9.0.0",
-    "@mui/material": "^9.0.0",
-    "@mui/x-date-pickers": "^9.0.2",
-    "@tailwindcss/vite": "^4.2.4",
+    "axios": "^1.6.8",
     "date-fns": "^4.1.0",
-    "lucide-react": "^1.11.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.17.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
-    "tailwind": "^2.3.1",
-    "tailwindcss": "^4.2.4"
+    "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -32,6 +33,11 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.5.0",
+    "terser": "^5.31.0",
     "vite": "^8.0.10"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
   }
 }

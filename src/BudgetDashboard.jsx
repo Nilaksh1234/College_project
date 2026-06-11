@@ -1,389 +1,842 @@
-import React, { useState } from "react";
+// Frontend\src\BudgetDashboard.jsx
+import { useState, useEffect } from "react";
 import {
-  Search,
-  Calendar,
-  Plane,
-  Train,
   Bus,
-  Star,
-  BedDouble,
+  Car,
+  Bike,
+  Tent,
+  Hotel,
   Home,
-  Ticket,
-  Building,
-  Camera,
+  Mountain,
+  Waves,
+  MapPin,
+  ArrowLeftRight,
+  Map as MapIcon,
+  Star,
+  Compass,
+  AlertCircle,
+  TrendingUp,
+  Pencil,
+  Check,
+  X,
+  Navigation,
 } from "lucide-react";
-import "./App.css";
+import TiltCard from "./TiltCard";
 
-// 1. Define our data arrays outside the component to keep things clean
-const transportOptions = [
-  {
-    id: "t1",
-    title: "FlyBudget Airways",
-    subtitle: "2 hrs · Direct",
-    price: 3000,
-    icon: Plane,
-  },
-  {
-    id: "t2",
-    title: "Himalayan Express",
-    subtitle: "8 hrs · Scenic",
-    price: 1200,
-    icon: Train,
-  },
-  {
-    id: "t3",
-    title: "Volvo Night Bus",
-    subtitle: "12 hrs · Overnight",
-    price: 800,
-    icon: Bus,
-  },
-];
+// Stars Rating Component
+const Stars = ({ count }) => (
+  <div style={{ display: "flex", gap: "3px", color: "#fbbf24" }}>
+    {[...Array(5)].map((_, i) => (
+      <Star
+        key={i}
+        size={14}
+        fill={i < count ? "currentColor" : "none"}
+        stroke={i < count ? "none" : "rgba(255,255,255,0.3)"}
+      />
+    ))}
+  </div>
+);
 
-const accommodationOptions = [
-  {
-    id: "a1",
-    title: "Mountain View Resort",
-    subtitle: "Old Manali",
-    price: 5600,
-    rate: "Rs800/nt"  ,
-    stars: 3,
-    icon: Building,
-    colorClass: "gradient-orange",
-  },
-  {
-    id: "a2",
-    title: "The Backpacker Hostel",
-    subtitle: "Vashisht",
-    price: 2450,
-    rate: "Rs350/nt",
-    stars: 2,
-    icon: BedDouble,
-    colorClass: "gradient-teal",
-  },
-  {
-    id: "a3",
-    title: "Pine Tree Cottage",
-    subtitle: "Naggar Road",
-    price: 7700,
-    rate: "Rs1100/nt",
-    stars: 4,
-    icon: Home,
-    colorClass: "gradient-peach",
-  },
-];
+// Map Modal Component
+const MapModal = ({
+  isOpen,
+  onClose,
+  fromLocation,
+  toLocation,
+  distance,
+  duration,
+  onConfirmBooking,
+}) => {
+  if (!isOpen) return null;
 
-const activityOptions = [
-  {
-    id: "act1",
-    title: "Rohtang Pass Tour",
-    subtitle: "Guided tour & access",
-    price: 1500,
-    icon: Ticket,
-    colorClass: "gradient-blue",
-  },
-  {
-    id: "act2",
-    title: "Solang Valley Adventure",
-    subtitle: "Paragliding & ATVs",
-    price: 2500,
-    icon: Ticket,
-    colorClass: "gradient-brown",
-  },
-  {
-    id: "act3",
-    title: "Mall Road Walk",
-    subtitle: "Self-guided photo tour",
-    price: 0,
-    icon: Camera,
-    colorClass: "gradient-green",
-  },
-];
-
-const BudgetDashboard = () => {
-  const [budget, setBudget] = useState(15000);
-  const [arrivalDate, setArrivalDate] = useState("2026-06-01");
-  const [departureDate, setDepartureDate] = useState("2026-07-01");
-
-  // 2. Track the active selection for each category
-  const [selectedTransport, setSelectedTransport] = useState(
-    transportOptions[0],
-  );
-  const [selectedAccommodation, setSelectedAccommodation] = useState(
-    accommodationOptions[0],
-  );
-  const [selectedActivity, setSelectedActivity] = useState(activityOptions[0]);
-
-  // 3. Dynamic Calculation Logic
-  // Using 'let' as this array is specifically intended to be reassigned/mutated
-  // if you later add features to filter out canceled or nullified bookings.
-  let activeItineraryCosts = [
-    selectedTransport.price,
-    selectedAccommodation.price,
-    selectedActivity.price,
-  ];
-
-  const totalCost = activeItineraryCosts.reduce((sum, cost) => sum + cost, 0);
-  const remainingBudget = budget - totalCost;
-
-  // 4. Calculate responsive percentages for the progress bar
-  const safeBudget = budget > 0 ? budget : 1;
-  const getPercentage = (amount) => Math.max(0, (amount / safeBudget) * 100);
-
-  const progressStyles = {
-    transport: { width: `${getPercentage(selectedTransport.price)}%` },
-    accommodation: { width: `${getPercentage(selectedAccommodation.price)}%` },
-    activities: { width: `${getPercentage(selectedActivity.price)}%` },
-    remaining: {
-      width: remainingBudget > 0 ? `${getPercentage(remainingBudget)}%` : "0%",
-      background:
-        remainingBudget < 0 ? "linear-gradient(135deg, #ef4444, #dc2626)" : "",
-    },
-  };
-
-  const handleSliderChange = (e) => setBudget(Number(e.target.value));
-
-  // Reusable helper for the active card styling
-  const getActiveStyle = (isSelected) => ({
-    cursor: "pointer",
-    borderColor: isSelected ? "#4f46e5" : "rgba(255, 255, 255, 0.8)",
-    background: isSelected
-      ? "rgba(255, 255, 255, 0.9)"
-      : "rgba(255, 255, 255, 0.5)",
-    boxShadow: isSelected ? "0 12px 24px rgba(79, 70, 229, 0.15)" : "none",
-    transform: isSelected ? "scale(1.02)" : "scale(1)",
-  });
+  // Use standard Google Maps embed syntax with parameters matching your route properties
+  const mapUrl = `https://maps.google.com/maps?q=${encodeURIComponent(fromLocation)}&saddr=${encodeURIComponent(fromLocation)}&daddr=${encodeURIComponent(toLocation)}&output=embed&t=m`;
 
   return (
-    <div className="dashboard-wrapper">
-      <div className="container">
-        <h1 className="main-title">BudgetSmart Travel.</h1>
-
-        {/* Top Search & Filter Bar */}
-        <div className="search-bar-card">
-          <div className="input-group">
-            <label>Destination</label>
-            <div className="input-wrapper">
-              <Search className="input-icon" size={18} />
-              <input type="text" defaultValue="Himachal Pradesh, Manali" />
-            </div>
-          </div>
-
-          <div className="input-group input-group-date">
-            <label>Arrival</label>
-            <div className="input-wrapper">
-              <Calendar className="input-icon" size={18} />
-              <input
-                type="date"
-                value={arrivalDate}
-                onChange={(e) => setArrivalDate(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="input-group input-group-date">
-            <label>Departure</label>
-            <div className="input-wrapper">
-              <Calendar className="input-icon" size={18} />
-              <input
-                type="date"
-                value={departureDate}
-                onChange={(e) => setDepartureDate(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="slider-group">
-            <label>Total Trip Budget</label>
-            <div className="slider-wrapper">
-              <span className="slider-label">Rs5000</span>
-              <input
-                type="range"
-                min="5000"
-                max="30000"
-                step="500"
-                value={budget}
-                onChange={handleSliderChange}
-                className="budget-slider"
-              />
-              <span className="slider-label">Rs30000</span>
-            </div>
-          </div>
-
-          <div className="action-group">
-            <span className="budget-display">Rs{budget.toLocaleString()}</span>
-            <button className="primary-btn">Update Plan</button>
-          </div>
+    <div className="map-modal-overlay" onClick={onClose}>
+      <div className="map-modal-content" onClick={(e) => e.stopPropagation()}>
+        <div className="map-modal-header">
+          <h2>Route Information</h2>
+          <button onClick={onClose} className="map-modal-close">
+            <X size={24} />
+          </button>
         </div>
 
-        <h2 className="section-title">Consolidated Trip Plan</h2>
+        <div className="map-modal-body">
+          <div className="map-embed-container">
+            <iframe
+              width="100%"
+              height="400"
+              style={{ border: 0, borderRadius: "12px" }}
+              loading="lazy"
+              allowFullScreen=""
+              referrerPolicy="no-referrer-when-downgrade"
+              src={mapUrl}
+            ></iframe>
+          </div>
 
-        {/* Main Content Grid */}
-        <div className="grid-container">
-          {/* Transport Column */}
-          <div className="card column-card">
-            <h3 className="column-header">Transport</h3>
-            <p className="column-subheader">Optimized transport options</p>
-            <div className="list-container">
-              {transportOptions.map((option) => {
-                const Icon = option.icon;
-                const isSelected = selectedTransport.id === option.id;
-                return (
-                  <div
-                    key={option.id}
-                    className="list-item"
-                    onClick={() => setSelectedTransport(option)}
-                    style={getActiveStyle(isSelected)}
-                  >
-                    <div className="icon-box">
-                      <Icon size={24} />
-                    </div>
-                    <div className="item-details">
-                      <h4>{option.title}</h4>
-                      <p>{option.subtitle}</p>
-                    </div>
-                    <span className="price text-green">Rs{option.price}</span>
-                  </div>
-                );
-              })}
+          <div className="route-info-cards">
+            <div className="route-info-card">
+              <MapPin size={20} />
+              <div>
+                <div className="route-info-label">Distance</div>
+                <div className="route-info-value">
+                  {distance ? `${distance} km` : "Calculating..."}
+                </div>
+              </div>
+            </div>
+            <div className="route-info-card">
+              <Navigation size={20} />
+              <div>
+                <div className="route-info-label">Estimated Duration</div>
+                <div className="route-info-value">
+                  {duration || "Calculating..."}
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Accommodation Column */}
-          <div className="card column-card">
-            <h3 className="column-header">Accommodation</h3>
-            <p className="column-subheader">Curated stays for your budget</p>
-            <div className="list-container">
-              {accommodationOptions.map((option) => {
-                const Icon = option.icon;
-                const isSelected = selectedAccommodation.id === option.id;
-                return (
-                  <div
-                    key={option.id}
-                    className="list-item"
-                    onClick={() => setSelectedAccommodation(option)}
-                    style={getActiveStyle(isSelected)}
-                  >
-                    <div className={`icon-placeholder ${option.colorClass}`}>
-                      <Icon color="white" size={28} />
-                    </div>
-                    <div className="item-details">
-                      <div className="title-row">
-                        <h4>{option.title}</h4>
-                        <div className="stars">
-                          {[...Array(option.stars)].map((_, i) => (
-                            <Star
-                              key={i}
-                              size={14}
-                              fill="#fbbf24"
-                              color="#fbbf24"
-                            />
-                          ))}
-                        </div>
-                      </div>
-                      <p className="location">
-                        <span className="pin">📍</span> {option.subtitle}
-                      </p>
-                      <div className="price-row">
-                        <span className="duration">7 Nights</span>
-                        <span className="price">{option.rate}</span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+          <div className="route-locations">
+            <div className="route-location">
+              <div className="route-location-label">From</div>
+              <div className="route-location-text">{fromLocation}</div>
+            </div>
+            <div className="route-separator">
+              <ArrowLeftRight size={20} />
+            </div>
+            <div className="route-location">
+              <div className="route-location-label">To</div>
+              <div className="route-location-text">{toLocation}</div>
             </div>
           </div>
 
-          {/* Activities Column */}
-          <div className="card column-card relative-col">
-            <h3 className="column-header">Activities</h3>
-            <p className="column-subheader">Top sights & experiences</p>
-            <div className="list-container">
-              {activityOptions.map((option) => {
-                const Icon = option.icon;
-                const isSelected = selectedActivity.id === option.id;
-                return (
-                  <div
-                    key={option.id}
-                    className="list-item"
-                    onClick={() => setSelectedActivity(option)}
-                    style={getActiveStyle(isSelected)}
-                  >
-                    <div
-                      className={`icon-placeholder rect ${option.colorClass}`}
-                    >
-                      <Icon color="white" size={26} />
-                    </div>
-                    <div className="item-details">
-                      <h4>{option.title}</h4>
-                      <p>{option.subtitle}</p>
-                    </div>
-                    <span className="price text-green">
-                      {option.price === 0 ? "Free" : `Rs${option.price}`}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* Dynamic Budget Summary Bar */}
-        <div className="card summary-card">
-          <div className="summary-header">
-            <p>
-              <strong>Cost Breakdown:</strong> Transport Rs
-              {selectedTransport.price.toLocaleString()}, Accommodation Rs
-              {selectedAccommodation.price.toLocaleString()}, Activities Rs
-              {selectedActivity.price.toLocaleString()}
-            </p>
-            <strong
-              style={{ color: remainingBudget < 0 ? "#ef4444" : "inherit" }}
-            >
-              {remainingBudget >= 0
-                ? `Remaining: Rs${remainingBudget.toLocaleString()}`
-                : `Over Budget: Rs${Math.abs(remainingBudget).toLocaleString()}`}
-            </strong>
-          </div>
-
-          <div className="progress-bar">
-            {selectedTransport.price > 0 && (
-              <div
-                className="progress-segment segment-transport"
-                style={progressStyles.transport}
-              >
-                Rs{selectedTransport.price}
-              </div>
-            )}
-            {selectedAccommodation.price > 0 && (
-              <div
-                className="progress-segment segment-accommodation"
-                style={progressStyles.accommodation}
-              >
-                Rs{selectedAccommodation.price}
-              </div>
-            )}
-            {selectedActivity.price > 0 && (
-              <div
-                className="progress-segment segment-activities"
-                style={progressStyles.activities}
-              >
-                Rs{selectedActivity.price}
-              </div>
-            )}
-            {remainingBudget > 0 && (
-              <div
-                className="progress-segment segment-remaining"
-                style={progressStyles.remaining}
-              >
-                Rs{remainingBudget.toLocaleString()} Available
-              </div>
-            )}
-          </div>
+          <button
+            className="btn-primary route-search-btn"
+            onClick={onConfirmBooking}
+          >
+            Proceed with Booking
+          </button>
         </div>
       </div>
     </div>
   );
 };
 
-export default BudgetDashboard;
+// Skeleton Loader
+const SkeletonItem = () => (
+  <div
+    className="item-3d"
+    style={{
+      gap: "1rem",
+      padding: "1.25rem",
+      background: "rgba(255, 255, 255, 0.03)",
+      border: "1px solid rgba(255, 255, 255, 0.05)",
+    }}
+  >
+    <div
+      className="skeleton"
+      style={{
+        width: "48px",
+        height: "48px",
+        borderRadius: "12px",
+        flexShrink: 0,
+      }}
+    ></div>
+    <div
+      style={{ flex: 1, display: "flex", flexDirection: "column", gap: "8px" }}
+    >
+      <div className="skeleton" style={{ height: "14px", width: "60%" }}></div>
+      <div className="skeleton" style={{ height: "10px", width: "40%" }}></div>
+    </div>
+  </div>
+);
+
+// Sample Data
+const transportOptions = [
+  {
+    id: "t1",
+    title: "Luxury Volvo",
+    subtitle: "Delhi to Manali",
+    price: 1500,
+    Icon: Bus,
+  },
+  {
+    id: "t2",
+    title: "Private SUV",
+    subtitle: "Innova Crysta",
+    price: 4000,
+    Icon: Car,
+  },
+  {
+    id: "t3",
+    title: "Rental Bike",
+    subtitle: "Royal Enfield 350",
+    price: 1200,
+    Icon: Bike,
+  },
+];
+
+const accommodationOptions = [
+  {
+    id: "a1",
+    title: "Pine View Resort",
+    subtitle: "Manali",
+    price: 3500,
+    stars: 4,
+    Icon: Hotel,
+  },
+  {
+    id: "a2",
+    title: "Riverside Tents",
+    subtitle: "Kasol",
+    price: 1200,
+    stars: 3,
+    Icon: Tent,
+  },
+  {
+    id: "a3",
+    title: "Apple Orchard Homestay",
+    subtitle: "Jibhi",
+    price: 2000,
+    stars: 5,
+    Icon: Home,
+  },
+];
+
+const activityOptions = [
+  {
+    id: "ac1",
+    title: "Paragliding",
+    subtitle: "Bir Billing",
+    price: 2500,
+    Icon: Mountain,
+  },
+  {
+    id: "ac2",
+    title: "River Rafting",
+    subtitle: "Kullu Valley",
+    price: 1000,
+    Icon: Waves,
+  },
+  {
+    id: "ac3",
+    title: "Local Sightseeing",
+    subtitle: "Free Exploration",
+    price: 0,
+    Icon: MapIcon,
+  },
+];
+
+export default function BudgetDashboard({ onNavigate }) {
+  const [budget, setBudget] = useState(() => {
+    const saved = localStorage.getItem("travelwise-budget");
+    return saved ? Number(saved) : 15000;
+  });
+  const [isEditingBudget, setIsEditingBudget] = useState(false);
+  const [tempBudget, setTempBudget] = useState(15000);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fromLocation, setFromLocation] = useState(
+    () => localStorage.getItem("travelwise-from") || "Delhi",
+  );
+  const [toLocation, setToLocation] = useState(
+    () => localStorage.getItem("travelwise-to") || "Manali, Himachal Pradesh",
+  );
+  const [showMapModal, setShowMapModal] = useState(false);
+  const [selTransport, setSelTransport] = useState(transportOptions[0]);
+  const [selAccom, setSelAccom] = useState(accommodationOptions[0]);
+  const [selActivity, setSelActivity] = useState(activityOptions[0]);
+
+  // Route calculation metadata states passed down to map overlay modal
+  const [distance, setDistance] = useState(null);
+  const [duration, setDuration] = useState(null);
+  const [routeCoords, setRouteCoords] = useState({ from: [], to: [] });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 800);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("travelwise-budget", budget);
+    localStorage.setItem("travelwise-from", fromLocation);
+    localStorage.setItem("travelwise-to", toLocation);
+  }, [budget, fromLocation, toLocation]);
+
+  const swapLocations = () => {
+    const temp = fromLocation;
+    setFromLocation(toLocation);
+    setToLocation(temp);
+  };
+
+  const handleBudgetSave = () => {
+    const numBudget = Number(tempBudget);
+    if (!isNaN(numBudget) && numBudget > 0) {
+      setBudget(numBudget);
+    }
+    setIsEditingBudget(false);
+  };
+
+  // Resolving Geocoding through Nominatim OpenStreetMap and serving to Modal
+  const handleMapSearch = async () => {
+    if (!fromLocation.trim() || !toLocation.trim()) return;
+
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fromLocation)}`,
+      );
+      const fromData = await response.json();
+
+      const response2 = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(toLocation)}`,
+      );
+      const toData = await response2.json();
+
+      if (fromData.length > 0 && toData.length > 0) {
+        const from = fromData[0];
+        const to = toData[0];
+
+        const R = 6371;
+        const dLat = ((to.lat - from.lat) * Math.PI) / 180;
+        const dLon = ((to.lon - from.lon) * Math.PI) / 180;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos((from.lat * Math.PI) / 180) *
+            Math.cos((to.lat * Math.PI) / 180) *
+            Math.sin(dLon / 2) *
+            Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const dist = Math.round(R * c);
+
+        setDistance(dist);
+        setDuration(Math.round(dist / 50) + " hrs");
+        setRouteCoords({
+          from: [parseFloat(from.lat), parseFloat(from.lon)],
+          to: [parseFloat(to.lat), parseFloat(to.lon)],
+        });
+      }
+      setShowMapModal(true);
+    } catch (error) {
+      console.error("Error evaluating destination coordinates:", error);
+      setShowMapModal(true); // fallbacks cleanly
+    }
+  };
+
+  // Handles confirmation process by passing the data payload safely to the server
+  const executeBooking = async () => {
+    try {
+      const payload = {
+        vehicleId: selTransport?.id || "custom-route",
+        vehicleName: `${selTransport?.title || "Route Trip"} (${fromLocation} ➔ ${toLocation})`,
+        price: totalCost,
+        customerName: "Nilaksh Rana", // Automatically linked context
+        contactInfo: "Professional Account",
+        routeDetails: {
+          from: fromLocation,
+          to: toLocation,
+          distance: distance ? `${distance} km` : "Pending Eval",
+          accommodation: selAccom?.title,
+          activity: selActivity?.title,
+        },
+      };
+
+      const response = await fetch("http://localhost:5000/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        alert(
+          `🎉 Success! Your trip booking from ${fromLocation} to ${toLocation} has been confirmed!`,
+        );
+        setShowMapModal(false);
+      } else {
+        alert(`Booking Error: ${data.error || "Failed to process request"}`);
+      }
+    } catch (err) {
+      console.error("Failed executing destination travel booking:", err);
+      alert(
+        "⚠️ Network connectivity error. Unable to connect to Travel Wise backend server.",
+      );
+    }
+  };
+
+  const totalCost =
+    (selTransport?.price || 0) +
+    (selAccom?.price || 0) +
+    (selActivity?.price || 0);
+  const remaining = budget - totalCost;
+  const isOverBudget = remaining < 0;
+
+  const maxBarValue = Math.max(budget, totalCost);
+  const transPct =
+    maxBarValue > 0 ? ((selTransport?.price || 0) / maxBarValue) * 100 : 0;
+  const accomPct =
+    maxBarValue > 0 ? ((selAccom?.price || 0) / maxBarValue) * 100 : 0;
+  const actPct =
+    maxBarValue > 0 ? ((selActivity?.price || 0) / maxBarValue) * 100 : 0;
+
+  return (
+    <div className="dw" style={{ paddingBottom: "3rem" }}>
+      <MapModal
+        isOpen={showMapModal}
+        onClose={() => setShowMapModal(false)}
+        fromLocation={fromLocation}
+        toLocation={toLocation}
+        distance={distance}
+        duration={duration}
+        onConfirmBooking={executeBooking}
+      />
+
+      <div className="container">
+        {/* Header Section */}
+        <div
+          className="header-row"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(79, 70, 229, 0.1) 0%, rgba(16, 185, 129, 0.05) 100%)",
+            padding: "2rem",
+            borderRadius: "20px",
+            border: "1px solid rgba(79, 70, 229, 0.2)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "16px",
+              flexWrap: "wrap",
+            }}
+          >
+            <div className="icon-badge-glow">
+              <Compass color="white" size={28} className="float" />
+            </div>
+            <div style={{ flex: 1 }}>
+              <h1 className="main-title">Plan Your Himalayan Adventure</h1>
+              <p
+                style={{
+                  color: "rgba(255,255,255,0.7)",
+                  margin: "0.5rem 0 0 0",
+                }}
+              >
+                Customize your trip and track expenses with our intelligent
+                budget planner
+              </p>
+            </div>
+          </div>
+
+          <button
+            className="btn-primary explore-rentals-btn"
+            onClick={onNavigate}
+            style={{
+              padding: "12px 24px",
+              borderRadius: "10px",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <Car size={18} />
+            <span>Explore Fleet</span>
+          </button>
+        </div>
+
+        {/* Budget Summary Cards */}
+        <div className="budget-summary">
+          <div className="budget-card budget-card-interactive">
+            <div className="budget-label">💰 Budget Limit</div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                height: "44px",
+              }}
+            >
+              {isEditingBudget ? (
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "0.5rem",
+                    alignItems: "center",
+                    width: "100%",
+                  }}
+                >
+                  <input
+                    type="number"
+                    className="budget-input"
+                    value={tempBudget}
+                    onChange={(e) => setTempBudget(e.target.value)}
+                    autoFocus
+                  />
+                  <button
+                    onClick={handleBudgetSave}
+                    className="swap-btn"
+                    style={{ width: "32px", height: "32px" }}
+                  >
+                    <Check size={14} />
+                  </button>
+                  <button
+                    onClick={() => setIsEditingBudget(false)}
+                    className="btn-cancel"
+                    style={{ padding: "6px" }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <span className="budget-value">
+                    ₹{budget.toLocaleString("en-IN")}
+                  </span>
+                  <button
+                    className="icon-btn-edit"
+                    onClick={() => {
+                      setTempBudget(budget);
+                      setIsEditingBudget(true);
+                    }}
+                  >
+                    <Pencil size={14} />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="budget-card">
+            <div className="budget-label">🎯 Total Cost</div>
+            <div
+              className={`budget-value ${isOverBudget ? "danger" : "success"}`}
+            >
+              ₹{totalCost.toLocaleString("en-IN")}
+            </div>
+          </div>
+
+          <div className="budget-card">
+            <div className="budget-label">📊 Remaining</div>
+            <div
+              className={`budget-value ${isOverBudget ? "danger" : "success"}`}
+            >
+              {isOverBudget && "−"}₹
+              {Math.abs(remaining).toLocaleString("en-IN")}
+            </div>
+          </div>
+        </div>
+
+        {/* Cost Breakdown */}
+        <div className="budget-breakdown" style={{ marginBottom: "2rem" }}>
+          <h3
+            style={{
+              marginBottom: "1rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <TrendingUp size={20} /> Cost Allocation
+          </h3>
+          <div className="breakdown-bar">
+            {transPct > 0 && (
+              <div
+                className="breakdown-segment trans"
+                style={{ width: `${transPct}%` }}
+              ></div>
+            )}
+            {accomPct > 0 && (
+              <div
+                className="breakdown-segment accom"
+                style={{ width: `${accomPct}%` }}
+              ></div>
+            )}
+            {actPct > 0 && (
+              <div
+                className="breakdown-segment activity"
+                style={{ width: `${actPct}%` }}
+              ></div>
+            )}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              gap: "2rem",
+              marginTop: "1rem",
+              fontSize: "0.9rem",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <div
+                style={{
+                  width: "12px",
+                  height: "12px",
+                  background: "#3b82f6",
+                  borderRadius: "2px",
+                }}
+              ></div>
+              Transport
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <div
+                style={{
+                  width: "12px",
+                  height: "12px",
+                  background: "#10b981",
+                  borderRadius: "2px",
+                }}
+              ></div>
+              Accommodation
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <div
+                style={{
+                  width: "12px",
+                  height: "12px",
+                  background: "#f59e0b",
+                  borderRadius: "2px",
+                }}
+              ></div>
+              Activities
+            </div>
+          </div>
+        </div>
+
+        {isOverBudget && (
+          <div
+            className="card"
+            style={{
+              border: "1px solid var(--danger)",
+              background: "rgba(239, 68, 68, 0.05)",
+              display: "flex",
+              gap: "10px",
+              padding: "1rem",
+              color: "#fca5a5",
+              marginBottom: "2rem",
+            }}
+          >
+            <AlertCircle />
+            <span>⚠️ Warning: You are currently over budget!</span>
+          </div>
+        )}
+
+        {/* Location Search with Map */}
+        <div
+          className="card"
+          style={{
+            background: "rgba(255,255,255,0.02)",
+            padding: "1.5rem",
+            borderRadius: "16px",
+            border: "1px solid rgba(255,255,255,0.06)",
+            marginBottom: "2.5rem",
+          }}
+        >
+          <h3
+            style={{
+              marginBottom: "1.5rem",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <MapPin size={20} /> Route Planner
+          </h3>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleMapSearch();
+            }}
+            className="location-section"
+            style={{ border: "none", padding: 0 }}
+          >
+            <div className="location-input-group">
+              <label className="location-label">From Location</label>
+              <input
+                type="text"
+                className="location-input"
+                value={fromLocation}
+                onChange={(e) => setFromLocation(e.target.value)}
+                placeholder="e.g. Delhi, Chandigarh"
+              />
+            </div>
+
+            <button
+              type="button"
+              className="swap-btn"
+              onClick={swapLocations}
+              title="Swap locations"
+            >
+              <ArrowLeftRight size={18} />
+            </button>
+
+            <div className="location-input-group">
+              <label className="location-label">To Location</label>
+              <input
+                type="text"
+                className="location-input"
+                value={toLocation}
+                onChange={(e) => setToLocation(e.target.value)}
+                placeholder="e.g. Manali, Kasol, Jibhi"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="btn-primary"
+              style={{
+                padding: "12px 24px",
+                borderRadius: "10px",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                border: "none",
+                cursor: "pointer",
+                height: "fit-content",
+                marginTop: "auto",
+              }}
+            >
+              <MapIcon size={16} />
+              <span>View Route</span>
+            </button>
+          </form>
+        </div>
+
+        {/* Options Grid */}
+        <div className="grid">
+          {/* Transport */}
+          <div>
+            <h3
+              style={{
+                marginBottom: "1rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              🚗 Transport
+            </h3>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+              }}
+            >
+              {isLoading ? (
+                <SkeletonItem />
+              ) : (
+                transportOptions.map((item) => {
+                  const SelectedIcon = item.Icon;
+                  return (
+                    <TiltCard
+                      key={item.id}
+                      className={`item-3d ${selTransport?.id === item.id ? "selected" : ""}`}
+                      onClick={() => setSelTransport(item)}
+                    >
+                      <SelectedIcon size={20} />
+                      <div style={{ flex: 1 }}>
+                        <strong>{item.title}</strong>
+                        <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
+                          {item.subtitle}
+                        </div>
+                      </div>
+                      <span style={{ fontWeight: "600", color: "#10b981" }}>
+                        ₹{item.price}
+                      </span>
+                    </TiltCard>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Accommodation */}
+          <div>
+            <h3
+              style={{
+                marginBottom: "1rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              🏨 Accommodation
+            </h3>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+              }}
+            >
+              {isLoading ? (
+                <SkeletonItem />
+              ) : (
+                accommodationOptions.map((item) => (
+                  <TiltCard
+                    key={item.id}
+                    className={`item-3d ${selAccom?.id === item.id ? "selected" : ""}`}
+                    onClick={() => setSelAccom(item)}
+                  >
+                    <item.Icon size={20} />
+                    <div style={{ flex: 1 }}>
+                      <strong>{item.title}</strong>
+                      <Stars count={item.stars} />
+                    </div>
+                    <span style={{ fontWeight: "600", color: "#10b981" }}>
+                      ₹{item.price}
+                    </span>
+                  </TiltCard>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Activities */}
+          <div>
+            <h3
+              style={{
+                marginBottom: "1rem",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              🏔️ Activities
+            </h3>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.75rem",
+              }}
+            >
+              {isLoading ? (
+                <SkeletonItem />
+              ) : (
+                activityOptions.map((item) => (
+                  <TiltCard
+                    key={item.id}
+                    className={`item-3d ${selActivity?.id === item.id ? "selected" : ""}`}
+                    onClick={() => setSelActivity(item)}
+                  >
+                    <item.Icon size={20} />
+                    <div style={{ flex: 1 }}>
+                      <strong>{item.title}</strong>
+                      <div style={{ fontSize: "0.8rem", opacity: 0.7 }}>
+                        {item.subtitle}
+                      </div>
+                    </div>
+                    <span style={{ fontWeight: "600", color: "#10b981" }}>
+                      {item.price === 0 ? "Free" : `₹${item.price}`}
+                    </span>
+                  </TiltCard>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
